@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduPulse — Student Performance System</title>
+
+  <!-- Google Fonts: Display + Body pairing -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js for visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── SIDEBAR NAV ─────────────────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">EP</div>
+      <span>EduPulse</span>
+    </div>
+
+    <ul class="nav-links">
+      <li><button class="nav-btn active" data-view="dashboard" onclick="showView('dashboard')">
+        <span class="nav-icon">⬡</span> Dashboard
+      </button></li>
+      <li><button class="nav-btn" data-view="students" onclick="showView('students')">
+        <span class="nav-icon">◈</span> Students
+      </button></li>
+      <li><button class="nav-btn" data-view="add-student" onclick="showView('add-student')">
+        <span class="nav-icon">✦</span> Add Student
+      </button></li>
+      <li><button class="nav-btn" data-view="section-compare" onclick="showView('section-compare')">
+        <span class="nav-icon">⚖</span> Section Compare
+      </button></li>
+      <li><button class="nav-btn" data-view="student-compare" onclick="showView('student-compare')">
+        <span class="nav-icon">👥</span> Compare Students
+      </button></li>
+      <li><button class="nav-btn" data-view="rankings" onclick="showView('rankings')">
+        <span class="nav-icon">◆</span> Rankings
+      </button></li>
+      <li><button class="nav-btn" data-view="predict" onclick="showView('predict')">
+        <span class="nav-icon">◎</span> Predict
+      </button></li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="seed-btn" id="seed-btn" onclick="seedDatabase()">⟳ Load Sample Data</button>
+    </div>
+  </nav>
+
+  <!-- ── MAIN CONTENT ────────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Dashboard</h1>
+        <span id="page-subtitle" class="subtitle">Overview of all students</span>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="Search students…" oninput="filterStudents()" />
+        </div>
+        <button class="refresh-btn" onclick="refreshAll()">↻</button>
+      </div>
+    </header>
+
+    <!-- ── VIEW: DASHBOARD ────────────────────────────────────────────────── -->
+    <section id="view-dashboard" class="view active">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue" onclick="showView('students')" style="cursor:pointer">
+          <div class="kpi-value" id="kpi-total">—</div>
+          <div class="kpi-label">Total Students</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-value" id="kpi-avg">—</div>
+          <div class="kpi-label">Class Average %</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-value" id="kpi-highest">—</div>
+          <div class="kpi-label">Highest Score %</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-value" id="kpi-pass">—</div>
+          <div class="kpi-label">Pass Rate</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3 class="chart-title">Grade Distribution</h3>
+          <div class="chart-wrap"><canvas id="gradeChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Subject-wise Average</h3>
+          <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Top 5 Students -->
+      <div class="card">
+        <h3 class="card-title">🏆 Top Performers</h3>
+        <div id="top-students-list" class="top-list"></div>
+      </div>
+
+    </section>
+
+    <!-- ── VIEW: STUDENTS LIST ─────────────────────────────────────────────── -->
+    <section id="view-students" class="view">
+      <div class="students-grid" id="students-grid">
+        <!-- populated by JS -->
+      </div>
+    </section>
+
+    <!-- ── VIEW: ADD STUDENT ───────────────────────────────────────────────── -->
+    <section id="view-add-student" class="view">
+      <div class="form-container">
+        <h2 class="form-title">Add New Student</h2>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Full Name</label>
+            <input type="text" id="f-name" placeholder="e.g. Aarav Sharma" />
+          </div>
+          <div class="field">
+            <label>Roll Number</label>
+            <input type="text" id="f-roll" placeholder="e.g. 10A-15" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Class</label>
+            <input type="text" id="f-class" placeholder="e.g. 10A" />
+          </div>
+          <div class="field">
+            <label>Section</label>
+            <select id="f-section">
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Attendance %</label>
+            <input type="number" id="f-attendance" placeholder="85" min="0" max="100" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Previous Percentage (for trend analysis, optional)</label>
+          <input type="number" id="f-prev-pct" placeholder="e.g. 72" min="0" max="100" />
+        </div>
+
+        <!-- Dynamic subject inputs -->
+        <div class="subjects-section">
+          <div class="subjects-header">
+            <label>Subject Marks <span class="hint">(Students per subject, add more subjects as needed)</span></label>
+            <button class="add-subject-btn" onclick="addSubjectRow()">+ Add Subject</button>
+          </div>
+          <div id="subjects-container">
+            <!-- Subject rows injected here -->
+          </div>
+        </div>
+
+        <!-- Live preview card -->
+        <div class="preview-box" id="preview-box" style="display:none;">
+          <h4>Live Preview</h4>
+          <div class="preview-content" id="preview-content"></div>
+        </div>
+
+        <button class="submit-btn" onclick="submitStudent()">Submit Report Card</button>
+        <div id="form-message" class="form-message"></div>
+      </div>
+    </section>
+
+    <!-- ── VIEW: SECTION COMPARISON ─────────────────────────────────────── -->
+    <section id="view-section-compare" class="view">
+      <div class="card">
+        <h3 class="card-title">⚖ Section Performance Comparison</h3>
+        <p class="predict-intro">Compare performance metrics between two sections to identify trends and opportunities.</p>
+
+        <div class="compare-select-row">
+          <div class="field">
+            <label>📌 Select Section 1</label>
+            <select id="section1-select">
+              <option value="">— Choose Section —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>📌 Select Section 2</label>
+            <select id="section2-select">
+              <option value="">— Choose Section —</option>
+            </select>
+          </div>
+          <button class="compare-btn" onclick="loadSectionComparison()">Compare →</button>
+        </div>
+
+        <div id="comparison-message" class="form-message"></div>
+      </div>
+
+      <!-- Comparison Results -->
+      <div id="comparison-results" style="display:none">
+        
+        <!-- KPI Comparison Cards -->
+        <div class="comparison-kpi-grid">
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Total Students</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="comp-total-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="comp-total-s2">—</div>
+            </div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Average %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="comp-avg-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="comp-avg-s2">—</div>
+            </div>
+            <div class="kpi-diff" id="comp-avg-diff">+0%</div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Highest Score %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="comp-high-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="comp-high-s2">—</div>
+            </div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Attendance %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="comp-attend-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="comp-attend-s2">—</div>
+            </div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Pass Rate %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="comp-pass-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="comp-pass-s2">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3 class="chart-title">Grade Distribution Comparison</h3>
+            <div class="chart-wrap"><canvas id="comparisonGradeChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Subject-wise Average Comparison</h3>
+            <div class="chart-wrap"><canvas id="comparisonSubjectChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Performance Metrics Table -->
+        <div class="card">
+          <h3 class="card-title">Performance Metrics</h3>
+          <div class="comparison-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th id="comp-s1-header">Section —</th>
+                  <th id="comp-s2-header">Section —</th>
+                  <th>Difference</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Average Percentage</td>
+                  <td id="comp-table-avg-s1">—</td>
+                  <td id="comp-table-avg-s2">—</td>
+                  <td id="comp-table-avg-diff" class="diff-cell">—</td>
+                </tr>
+                <tr>
+                  <td>Average Attendance</td>
+                  <td id="comp-table-attend-s1">—</td>
+                  <td id="comp-table-attend-s2">—</td>
+                  <td id="comp-table-attend-diff" class="diff-cell">—</td>
+                </tr>
+                <tr>
+                  <td>Pass Rate (%)</td>
+                  <td id="comp-table-pass-s1">—</td>
+                  <td id="comp-table-pass-s2">—</td>
+                  <td id="comp-table-pass-diff" class="diff-cell">—</td>
+                </tr>
+                <tr>
+                  <td>Highest Score</td>
+                  <td id="comp-table-high-s1">—</td>
+                  <td id="comp-table-high-s2">—</td>
+                  <td id="comp-table-high-diff" class="diff-cell">—</td>
+                </tr>
+                <tr>
+                  <td>Lowest Score</td>
+                  <td id="comp-table-low-s1">—</td>
+                  <td id="comp-table-low-s2">—</td>
+                  <td id="comp-table-low-diff" class="diff-cell">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── VIEW: STUDENT COMPARISON ───────────────────────────────────── -->
+    <section id="view-student-compare" class="view">
+      <div class="card">
+        <h3 class="card-title">👥 Student Performance Comparison</h3>
+        <p class="predict-intro">Compare performance metrics between two students to understand individual strengths and weaknesses.</p>
+
+        <div class="compare-select-row">
+          <div class="field">
+            <label>🎓 Select Student 1</label>
+            <select id="student1-select">
+              <option value="">— Choose Student —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>🎓 Select Student 2</label>
+            <select id="student2-select">
+              <option value="">— Choose Student —</option>
+            </select>
+          </div>
+          <button class="compare-btn" onclick="loadStudentComparison()">Compare →</button>
+        </div>
+
+        <div id="student-comparison-message" class="form-message"></div>
+      </div>
+
+      <!-- Student Comparison Results -->
+      <div id="student-comparison-results" style="display:none">
+        
+        <!-- KPI Comparison Cards -->
+        <div class="comparison-kpi-grid">
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Current %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="s-comp-pct-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="s-comp-pct-s2">—</div>
+            </div>
+            <div class="kpi-diff" id="s-comp-pct-diff">+0%</div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Grade</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="s-comp-grade-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="s-comp-grade-s2">—</div>
+            </div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Attendance %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="s-comp-attend-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="s-comp-attend-s2">—</div>
+            </div>
+          </div>
+          <div class="comparison-kpi-card">
+            <div class="kpi-label">Previous %</div>
+            <div class="kpi-comparison">
+              <div class="kpi-value" id="s-comp-prev-s1">—</div>
+              <span class="kpi-vs">vs</span>
+              <div class="kpi-value" id="s-comp-prev-s2">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Info Card -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+          <div class="card">
+            <h4 class="card-title" id="s-comp-name-s1">Student 1</h4>
+            <div style="margin-top: 15px;">
+              <p><strong>Roll No:</strong> <span id="s-comp-roll-s1">—</span></p>
+              <p><strong>Section:</strong> <span id="s-comp-section-s1">—</span></p>
+              <p style="margin-top: 10px;"><strong>Subject Marks:</strong></p>
+              <div id="s-comp-subjects-s1"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h4 class="card-title" id="s-comp-name-s2">Student 2</h4>
+            <div style="margin-top: 15px;">
+              <p><strong>Roll No:</strong> <span id="s-comp-roll-s2">—</span></p>
+              <p><strong>Section:</strong> <span id="s-comp-section-s2">—</span></p>
+              <p style="margin-top: 10px;"><strong>Subject Marks:</strong></p>
+              <div id="s-comp-subjects-s2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+          <div class="card">
+            <h4 class="card-title">Subject Marks Comparison</h4>
+            <canvas id="student-compare-chart"></canvas>
+          </div>
+          <div class="card">
+            <h4 class="card-title">Subject Difference</h4>
+            <canvas id="student-compare-diff-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Subject Comparison Table -->
+        <div class="card" style="margin-top: 20px;">
+          <h4 class="card-title">Detailed Subject Comparison</h4>
+          <div class="comparison-table-wrapper">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th id="s-comp-table-name-s1">Student 1</th>
+                  <th id="s-comp-table-name-s2">Student 2</th>
+                  <th>Difference</th>
+                </tr>
+              </thead>
+              <tbody id="student-subject-comparison-body">
+                <tr>
+                  <td colspan="4" style="text-align: center; padding: 20px;">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── VIEW: RANKINGS ─────────────────────────────────────────────────– -->
+    <section id="view-rankings" class="view">
+      <div class="card">
+        <h3 class="card-title">Full Class Rankings</h3>
+        <div id="rankings-table" class="rankings-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ── VIEW: PREDICT ──────────────────────────────────────────────────── -->
+    <section id="view-predict" class="view">
+
+      <!-- Step 1: Select subject and student -->
+      <div class="card" id="predict-select-card">
+        <h3 class="card-title">🔮 Performance Predictor</h3>
+        <p class="predict-intro">
+          Select a subject and student, then use their exam history with
+          <strong>Linear Regression</strong> to predict their next exam score.
+        </p>
+        
+        <div class="predict-select-row">
+          <div class="field" style="flex:1">
+            <label>📚 Select Subject</label>
+            <select id="predict-subject-select" onchange="loadSubjectStudents()">
+              <option value="">— Choose a subject —</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1">
+            <label>👤 Select Student</label>
+            <select id="predict-student-select" onchange="loadPredictStudent()">
+              <option value="">— Choose a student —</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Exam history manager (shown after student selected) -->
+      <div class="card" id="predict-history-card" style="display:none">
+        <div class="predict-header">
+          <h3 class="card-title" id="predict-student-name">Exam History</h3>
+          <button class="add-exam-btn" onclick="showAddExamForm()">+ Add Exam Record</button>
+        </div>
+
+        <!-- Add exam inline form -->
+        <div id="add-exam-form" class="add-exam-form" style="display:none">
+          <div class="exam-form-row">
+            <div class="field" style="margin:0;flex:1">
+              <label>Exam Name</label>
+              <input type="text" id="ef-label" placeholder="e.g. Unit Test 1 / Mid-Term" />
+            </div>
+          </div>
+          <div id="ef-subjects-container" class="ef-subjects"></div>
+          <div class="exam-form-actions">
+            <button class="modal-btn primary" onclick="submitExamRecord()">Save Exam Record</button>
+            <button class="modal-btn" onclick="hideAddExamForm()">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Existing exam records table -->
+        <div id="exam-history-table"></div>
+
+        <!-- Run prediction button -->
+        <button class="predict-run-btn" id="predict-run-btn" onclick="runPrediction()" style="display:none">
+          Run Prediction →
+        </button>
+      </div>
+
+      <!-- Step 3: Prediction result -->
+      <div id="predict-result" style="display:none">
+
+        <!-- Big result card -->
+        <div class="predict-result-grid">
+          <div class="predict-main-card">
+            <div class="predict-label">Predicted Next Exam</div>
+            <div class="predict-pct" id="pred-pct">—</div>
+            <div class="predict-grade" id="pred-grade">—</div>
+            <div class="predict-confidence" id="pred-confidence"></div>
+          </div>
+          <div class="predict-trend-card">
+            <div class="predict-label">Trend</div>
+            <div class="predict-trend-val" id="pred-trend">—</div>
+            <div class="predict-risk" id="pred-risk">—</div>
+            <div class="predict-next-grade" id="pred-next-grade"></div>
+          </div>
+        </div>
+
+        <!-- Trajectory chart -->
+        <div class="card">
+          <h3 class="chart-title">📈 Score Trajectory & Prediction</h3>
+          <div style="position:relative;height:260px">
+            <canvas id="predict-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Subject predictions -->
+        <div class="card">
+          <h3 class="chart-title">Subject-wise Predictions</h3>
+          <div id="pred-subject-bars"></div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="card">
+          <h3 class="chart-title">📚 Study Recommendations</h3>
+          <div id="pred-recommendations" class="insights-list"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── STUDENT DETAIL MODAL ─────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ── TOAST NOTIFICATION ──────────────────────────────────────────────── -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
